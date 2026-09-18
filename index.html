@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RouteSafe - Know the weather. Understand the journey.</title>
+  <meta name="description" content="RouteSafe provides a quick weather-based travel risk assessment using live weather data.">
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- Leaflet CSS for Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+
+  <!-- Dynamic Background Canvas & Overlay -->
+  <div id="atmosphere-overlay" aria-hidden="true"></div>
+  <canvas id="weather-canvas" aria-hidden="true"></canvas>
+
+  <!-- Header Navigation -->
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="#home" class="brand-logo" aria-label="RouteSafe Home">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
+        </div>
+        <span>RouteSafe</span>
+        <span class="brand-tagline-badge">Know the weather. Understand the journey.</span>
+      </a>
+
+      <nav class="main-nav" role="navigation" aria-label="Primary Navigation">
+        <ul class="nav-links" id="nav-links">
+          <li><a href="#home" class="nav-link active">Home</a></li>
+          <li><a href="#how-it-works" class="nav-link">How It Works</a></li>
+          <li><a href="#features" class="nav-link">Features</a></li>
+          <li><a href="#about" class="nav-link">About</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-actions">
+        <!-- Demo Mode Dropdown Controller -->
+        <div class="demo-mode-container">
+          <button type="button" class="btn-demo" id="demo-toggle-btn" aria-expanded="false" aria-haspopup="true">
+            <span>☀️ Demo Weather</span>
+            <span id="demo-mode-indicator" style="display: none; background: #fbbf24; color: #000; font-size: 0.65rem; padding: 1px 4px; border-radius: 3px; font-weight: 800;">DEMO</span>
+          </button>
+          
+          <div class="demo-menu" id="demo-menu" role="menu" aria-label="Weather Demo Themes">
+            <div class="demo-menu-header">
+              <span>Demo Mode</span>
+            </div>
+            <button type="button" class="demo-opt active" data-theme="SUNNY" role="menuitem">☀️ Sunny</button>
+            <button type="button" class="demo-opt" data-theme="PARTLY_CLOUDY" role="menuitem">🌤️ Partly Cloudy</button>
+            <button type="button" class="demo-opt" data-theme="CLOUDY" role="menuitem">☁️ Cloudy</button>
+            <button type="button" class="demo-opt" data-theme="RAIN" role="menuitem">🌧️ Rain</button>
+            <button type="button" class="demo-opt" data-theme="THUNDERSTORM" role="menuitem">⛈️ Thunderstorm</button>
+            <button type="button" class="demo-opt" data-theme="SNOW" role="menuitem">❄️ Snow</button>
+            <button type="button" class="demo-opt" data-theme="FOG" role="menuitem">🌫️ Fog</button>
+          </div>
+        </div>
+
+        <a href="#checker-card" class="btn-nav-action">Check Your Route</a>
+
+        <!-- Mobile Hamburger Button -->
+        <button type="button" class="mobile-hamburger" id="mobile-hamburger" aria-label="Toggle navigation menu" aria-expanded="false">
+          <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section id="home" class="hero-section">
+      <div class="container">
+        <div class="hero-badge">
+          <span>🛡️ Live Weather Travel Risk Engine</span>
+        </div>
+        
+        <h1 class="hero-title">
+          Know the weather.<br>
+          <span class="gradient-text">Understand the journey.</span>
+        </h1>
+        
+        <p class="hero-subtitle">
+          Get a quick weather-based travel risk assessment before you hit the road.
+        </p>
+
+        <!-- Primary Route Checker Card -->
+        <div class="route-checker-card" id="checker-card">
+          <form class="checker-form" id="route-form" aria-label="Route Risk Assessment Form">
+            <div class="inputs-row">
+              <!-- Origin Input -->
+              <div class="input-group">
+                <label for="origin-input" class="input-label">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v8M8 12h8"></path></svg>
+                  FROM (Origin)
+                </label>
+                <div class="input-field-wrapper">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z"></path></svg>
+                  <input type="text" id="origin-input" class="input-control" placeholder="e.g., Delhi" value="Delhi" required aria-required="true">
+                </div>
+              </div>
+
+              <!-- Connector Icon -->
+              <div class="route-connector-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"></path></svg>
+              </div>
+
+              <!-- Destination Input -->
+              <div class="input-group">
+                <label for="dest-input" class="input-label">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v12M6 12h12"></path></svg>
+                  TO (Destination)
+                </label>
+                <div class="input-field-wrapper">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                  <input type="text" id="dest-input" class="input-control" placeholder="e.g., Manali" value="Manali" required aria-required="true">
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" class="btn-check-risk" id="check-btn">
+              <span>Check Route Risk</span>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"></path></svg>
+            </button>
+          </form>
+
+          <!-- Quick Preset Link -->
+          <div class="quick-preset-container">
+            <span>Quick try:</span>
+            <button type="button" class="preset-pill" id="preset-pill" aria-label="Try Delhi to Manali preset">
+              Try Delhi → Manali
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results Dashboard Section -->
+    <section id="dashboard" class="dashboard-section" aria-live="polite">
+      <div class="container">
+        
+        <!-- Empty State View -->
+        <div class="empty-state-card" id="dashboard-empty">
+          <div class="empty-state-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+          </div>
+          <h2 class="empty-state-title">Where are you travelling?</h2>
+          <p class="empty-state-desc">Enter your starting point and destination above to analyze weather conditions and assess journey risk.</p>
+        </div>
+
+        <!-- Loading Overlay State View -->
+        <div class="loading-box" id="dashboard-loading" style="display: none;">
+          <div class="loading-spinner" aria-hidden="true"></div>
+          <p class="loading-status-text" id="loading-status-text">Analyzing your journey...</p>
+          <p class="loading-subtext">Fetching real-time weather coordinates & computing risk vectors</p>
+        </div>
+
+        <!-- Error State View -->
+        <div class="error-box" id="dashboard-error" style="display: none;">
+          <div class="error-icon" aria-hidden="true">!</div>
+          <h3 class="error-title" id="error-title">Couldn't find location</h3>
+          <p class="error-msg" id="error-msg">We couldn't reach the weather service. Please check spelling or try again.</p>
+          <button type="button" class="btn-retry" id="retry-btn">Try Again</button>
+        </div>
+
+        <!-- Active Dashboard Results Grid -->
+        <div class="dashboard-grid" id="dashboard-active" style="display: none;">
+          
+          <!-- Route Summary Header Bar -->
+          <div class="route-summary-bar">
+            <div class="route-point-label">
+              <div class="route-point-icon origin">A</div>
+              <div>
+                <div class="route-point-title">ORIGIN</div>
+                <div class="route-point-name" id="dash-origin">Delhi</div>
+              </div>
+            </div>
+
+            <div class="route-arrow">
+              <span>→</span>
+              <span style="font-size: 0.75rem; opacity: 0.7; font-weight: 500;">DIRECT ROUTE</span>
+              <span>→</span>
+            </div>
+
+            <div class="route-point-label">
+              <div class="route-point-icon destination">B</div>
+              <div>
+                <div class="route-point-title">DESTINATION</div>
+                <div class="route-point-name" id="dash-dest">Manali</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Current Conditions Card -->
+          <div class="dash-card">
+            <div class="card-title-bar">
+              <h3 class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+                CURRENT CONDITIONS
+              </h3>
+              <span id="dash-weather-icon" style="font-size: 1.5rem;" aria-hidden="true">🌧️</span>
+            </div>
+
+            <div class="weather-metrics-grid">
+              <div class="metric-box">
+                <div class="metric-icon">🌡️</div>
+                <div class="metric-info">
+                  <span class="metric-label">TEMPERATURE</span>
+                  <span class="metric-value" id="dash-temp">18°C</span>
+                </div>
+              </div>
+
+              <div class="metric-box">
+                <div class="metric-icon">☁️</div>
+                <div class="metric-info">
+                  <span class="metric-label">WEATHER</span>
+                  <span class="metric-value" id="dash-condition">Rain</span>
+                </div>
+              </div>
+
+              <div class="metric-box">
+                <div class="metric-icon">🌧️</div>
+                <div class="metric-info">
+                  <span class="metric-label">RAIN PROBABILITY</span>
+                  <span class="metric-value" id="dash-rain-prob">65%</span>
+                </div>
+              </div>
+
+              <div class="metric-box">
+                <div class="metric-icon">💨</div>
+                <div class="metric-info">
+                  <span class="metric-label">WIND SPEED</span>
+                  <span class="metric-value" id="dash-wind">32 km/h</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Travel Risk Gauge Card -->
+          <div class="dash-card">
+            <div class="card-title-bar">
+              <h3 class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                TRAVEL RISK ASSESSMENT
+              </h3>
+            </div>
+
+            <div class="risk-score-container">
+              <div class="risk-circle-wrapper">
+                <svg class="risk-svg" viewBox="0 0 160 160">
+                  <circle class="risk-circle-bg" cx="80" cy="80" r="70"></circle>
+                  <circle class="risk-circle-progress" id="dash-circle-progress" cx="80" cy="80" r="70"></circle>
+                </svg>
+                <div class="risk-score-value-box">
+                  <span class="risk-score-number" id="dash-score-number">0</span>
+                  <span class="risk-score-max">/ 100</span>
+                </div>
+              </div>
+
+              <div class="risk-level-badge moderate" id="dash-risk-badge">MODERATE</div>
+            </div>
+          </div>
+
+          <!-- Why This Score? Transparency Breakdown Card -->
+          <div class="dash-card">
+            <div class="card-title-bar">
+              <h3 class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4M12 8h.01"></path></svg>
+                WHY THIS SCORE?
+              </h3>
+            </div>
+            <ul class="score-reasons-list" id="dash-reasons-list">
+              <!-- Dynamically Populated -->
+            </ul>
+          </div>
+
+          <!-- Smart Recommendations Card -->
+          <div class="dash-card">
+            <div class="card-title-bar">
+              <h3 class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path></svg>
+                SMART RECOMMENDATIONS
+              </h3>
+            </div>
+            <ul class="recommendations-list" id="dash-recs-list">
+              <!-- Dynamically Populated -->
+            </ul>
+          </div>
+
+          <!-- Interactive Leaflet Map Card -->
+          <div class="dash-card map-card-wrapper">
+            <div class="card-title-bar">
+              <h3 class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 15 22 23 18 23 2 15 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="15" y1="6" x2="15" y2="22"></line></svg>
+                ROUTE VISUALIZATION
+              </h3>
+            </div>
+            
+            <div id="route-map" class="map-container" aria-label="Route map visualization"></div>
+            
+            <div class="map-disclaimer-badge">
+              <span>🗺️ Visual route representation</span>
+            </div>
+          </div>
+
+          <!-- Important Safety Disclaimer Banner -->
+          <div class="safety-disclaimer-card" role="note">
+            <div class="disclaimer-icon" aria-hidden="true">⚠️</div>
+            <div>
+              <strong>IMPORTANT SAFETY DISCLAIMER:</strong>
+              RouteSafe provides a weather-based travel risk estimate for informational purposes. It does not replace official weather, traffic, emergency, or road safety advisories.
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works Section -->
+    <section id="how-it-works" class="how-it-works-section">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">How It Works</h2>
+          <p class="section-subtitle">Understanding the weather risk calculation process step-by-step.</p>
+        </div>
+
+        <div class="timeline-grid">
+          <div class="timeline-card">
+            <span class="timeline-step-num">01</span>
+            <div class="timeline-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+            </div>
+            <h3 class="timeline-heading">Enter Your Journey</h3>
+            <p class="timeline-desc">Specify your starting origin city and destination location.</p>
+          </div>
+
+          <div class="timeline-card">
+            <span class="timeline-step-num">02</span>
+            <div class="timeline-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+            </div>
+            <h3 class="timeline-heading">Locate & Geocode</h3>
+            <p class="timeline-desc">RouteSafe resolves geographic coordinates for accurate spatial mapping.</p>
+          </div>
+
+          <div class="timeline-card">
+            <span class="timeline-step-num">03</span>
+            <div class="timeline-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"></path></svg>
+            </div>
+            <h3 class="timeline-heading">Live Weather Data</h3>
+            <p class="timeline-desc">Retrieves real-time atmospheric metrics including rain probability, wind speed, and temperature.</p>
+          </div>
+
+          <div class="timeline-card">
+            <span class="timeline-step-num">04</span>
+            <div class="timeline-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+            </div>
+            <h3 class="timeline-heading">Risk Analysis</h3>
+            <p class="timeline-desc">The risk engine evaluates road friction, wind instability, and visibility reduction factors.</p>
+          </div>
+
+          <div class="timeline-card">
+            <span class="timeline-step-num">05</span>
+            <div class="timeline-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4l3 3"></path></svg>
+            </div>
+            <h3 class="timeline-heading">Risk Score Calculation</h3>
+            <p class="timeline-desc">Generates an intuitive 0–100 travel risk index with transparent factor breakdown.</p>
+          </div>
+
+          <div class="timeline-card">
+            <span class="timeline-step-num">06</span>
+            <div class="timeline-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+            </div>
+            <h3 class="timeline-heading">Smart Recommendations</h3>
+            <p class="timeline-desc">Provides actionable safety tips tailored specifically to predicted conditions.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="features-section">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">Key Features</h2>
+          <p class="section-subtitle">Designed to give drivers clear, actionable weather intelligence.</p>
+        </div>
+
+        <div class="features-grid">
+          <div class="feature-card">
+            <div class="feature-icon-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+            </div>
+            <h3 class="feature-title">Live Weather</h3>
+            <p class="feature-desc">Get current weather information for your destination in real time.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-icon-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            </div>
+            <h3 class="feature-title">Weather Risk Engine</h3>
+            <p class="feature-desc">Understand how weather conditions affect your journey safety and road stability.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-icon-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path></svg>
+            </div>
+            <h3 class="feature-title">Smart Recommendations</h3>
+            <p class="feature-desc">Receive practical weather-based travel suggestions before setting off.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-icon-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 15 22 23 18 23 2 15 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="15" y1="6" x2="15" y2="22"></line></svg>
+            </div>
+            <h3 class="feature-title">Interactive Visualization</h3>
+            <p class="feature-desc">See your journey and weather conditions clearly in one unified dark interface.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-icon-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+            </div>
+            <h3 class="feature-title">Responsive Design</h3>
+            <p class="feature-desc">Use RouteSafe seamlessly on desktop, tablet, or mobile smartphones.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- About & Footer -->
+  <footer id="about" class="site-footer" role="contentinfo">
+    <div class="container footer-inner">
+      <div class="brand-logo">
+        <div class="brand-icon" style="width: 30px; height: 30px;">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
+        </div>
+        <span>RouteSafe</span>
+      </div>
+
+      <p class="footer-copy">
+        &copy; 2026 RouteSafe. Know the weather. Understand the journey.
+      </p>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="js/canvas-weather.js"></script>
+  <script src="js/risk-engine.js"></script>
+  <script src="js/geocoder-weather.js"></script>
+  <script src="js/map-engine.js"></script>
+  <script src="js/app.js"></script>
+
+</body>
+</html>
