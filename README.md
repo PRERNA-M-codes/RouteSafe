@@ -1,7 +1,7 @@
 # RouteSafe 🛡️
 > **"Know the weather. Understand the journey."**
 
-RouteSafe is a premium, hackathon-ready travel weather risk assessment web application built with **FastAPI** and modern vanilla **HTML5/CSS3/JavaScript**. It fetches real-time atmospheric data from Open-Meteo and OpenStreetMap Nominatim, computes a transparent 0–100 risk score, renders weather-reactive background particle visual effects, and displays interactive route maps.
+RouteSafe is a premium, travel weather risk assessment web application built with **FastAPI** and modern vanilla **HTML5/CSS3/JavaScript**. It fetches real-time atmospheric data from Open-Meteo and OpenStreetMap Nominatim, computes a transparent 0–100 risk score, renders weather-reactive background particle visual effects, and displays interactive route maps.
 
 ---
 
